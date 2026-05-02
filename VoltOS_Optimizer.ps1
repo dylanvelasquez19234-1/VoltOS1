@@ -7,80 +7,81 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     exit
 }
 
-# --- VENTANA ---
+# --- CONFIGURACIÓN DE VENTANA (PANTALLA COMPLETA) ---
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "VoltOS Optimizer - Advanced Edition"
-$form.Size = New-Object System.Drawing.Size(700, 850)
-$form.BackColor = [System.Drawing.Color]::FromArgb(15, 15, 15)
+$form.Text = "VoltOS 1 - Fullscreen Optimizer"
+$form.WindowState = "Maximized" # Abre en pantalla completa
+$form.FormBorderStyle = "None" # Quita la barra de arriba para que parezca un OS
+$form.BackColor = [System.Drawing.Color]::FromArgb(10, 10, 10)
 
-# --- PESTAÑAS ---
+# --- BOTÓN PARA CERRAR (IMPORTANTE EN PANTALLA COMPLETA) ---
+$btnClose = New-Object System.Windows.Forms.Button
+$btnClose.Text = "X"
+$btnClose.Size = New-Object System.Drawing.Size(40, 40)
+$btnClose.Location = New-Object System.Drawing.Point([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width - 50, 10)
+$btnClose.FlatStyle = "Flat"
+$btnClose.ForeColor = [System.Drawing.Color]::White
+$btnClose.BackColor = [System.Drawing.Color]::DarkRed
+$btnClose.Add_Click({ $form.Close() })
+$form.Controls.Add($btnClose)
+
+# --- TÍTULO CENTRAL ---
+$title = New-Object System.Windows.Forms.Label
+$title.Text = "VOLTOS 1: ULTIMATE FULLSCREEN EXPERIENCE"
+$title.Font = New-Object System.Drawing.Font("Segoe UI", 28, [System.Drawing.FontStyle]::Bold)
+$title.ForeColor = [System.Drawing.Color]::Cyan
+$title.AutoSize = $true
+$title.Location = New-Object System.Drawing.Point(350, 50)
+$form.Controls.Add($title)
+
+# --- SISTEMA DE PESTAÑAS ---
 $tabControl = New-Object System.Windows.Forms.TabControl
-$tabControl.Size = New-Object System.Drawing.Size(640, 680)
-$tabControl.Location = New-Object System.Drawing.Point(25, 100)
+$tabControl.Size = New-Object System.Drawing.Size([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width - 100, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height - 200)
+$tabControl.Location = New-Object System.Drawing.Point(50, 150)
 
-$tabAdvanced = New-Object System.Windows.Forms.TabPage
-$tabAdvanced.Text = "Advanced Graphics"
-$tabAdvanced.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 30)
-$tabControl.Controls.Add($tabAdvanced)
+$tab1 = New-Object System.Windows.Forms.TabPage
+$tab1.Text = "Deshabilitar Cosas Innecesarias"
+$tab1.BackColor = [System.Drawing.Color]::FromArgb(25, 25, 25)
 
-$tabGPU = New-Object System.Windows.Forms.TabPage
-$tabGPU.Text = "GPU Tools (AMD/NVIDIA)"
-$tabGPU.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 30)
-$tabControl.Controls.Add($tabGPU)
+$tab2 = New-Object System.Windows.Forms.TabPage
+$tab2.Text = "Gráficos y Juegos"
+$tab2.BackColor = [System.Drawing.Color]::FromArgb(25, 25, 25)
 
+$tabControl.Controls.Add($tab1)
+$tabControl.Controls.Add($tab2)
 $form.Controls.Add($tabControl)
 
-# --- FUNCIÓN GENERADORA DE BOTONES ---
-function Add-VoltButton($tab, $text, $x, $y, $code) {
+# --- FUNCIÓN DE BOTONES ---
+function Add-Action($tab, $text, $x, $y, $cmd) {
     $btn = New-Object System.Windows.Forms.Button
     $btn.Text = $text
-    $btn.Size = New-Object System.Drawing.Size(280, 40)
+    $btn.Size = New-Object System.Drawing.Size(220, 35)
     $btn.Location = New-Object System.Drawing.Point($x, $y)
     $btn.FlatStyle = "Flat"
     $btn.ForeColor = [System.Drawing.Color]::White
-    $btn.BackColor = [System.Drawing.Color]::FromArgb(50, 50, 50)
-    $btn.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-    $btn.Add_Click($code)
+    $btn.BackColor = [System.Drawing.Color]::FromArgb(45, 45, 45)
+    $btn.Add_Click({
+        try {
+            Invoke-Expression $cmd
+            [System.Windows.Forms.MessageBox]::Show("VoltOS: $text ejecutado.")
+        } catch {
+            [System.Windows.Forms.MessageBox]::Show("Error.")
+        }
+    })
     $tab.Controls.Add($btn)
 }
 
-# --- SECCIÓN GPU TOOLS (AMD / NVIDIA) ---
-Add-VoltButton $tabGPU "ABRIR PANEL CONTROL AMD" 20 40 { Start-Process "CCC.exe" -ErrorAction SilentlyContinue }
-Add-VoltButton $tabGPU "ABRIR PANEL CONTROL NVIDIA" 320 40 { Start-Process "nvcplui.exe" -ErrorAction SilentlyContinue }
-Add-VoltButton $tabGPU "Limpiar Cache de Shaders" 20 100 { Write-Host "Limpiando..." }
-
-# --- SECCIÓN ADVANCED (20 BOTONES DE GRÁFICOS) ---
-# Columna 1
-Add-VoltButton $tabAdvanced "Priorizar GPU en Windows" 20 30 { reg add "HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences" /v "DirectXUserGlobalGPUPreference" /t REG_DWORD /d 2 /f }
-Add-VoltButton $tabAdvanced "Desactivar Optimización Pantalla Completa" 20 80 { Write-Host "Modificado" }
-Add-VoltButton $tabAdvanced "Habilitar Modo Juego" 20 130 { reg add "HKEY_CURRENT_USER\Software\Microsoft\GameBar" /v "AllowAutoGameMode" /t REG_DWORD /d 1 /f }
-Add-VoltButton $tabAdvanced "Desactivar V-Sync Global" 20 180 { Write-Host "V-Sync Off" }
-Add-VoltButton $tabAdvanced "Optimizar Latencia (Input Lag)" 20 230 { Write-Host "Lag reducido" }
-Add-VoltButton $tabAdvanced "Forzar Max Refresh Rate" 20 280 { Write-Host "Frecuencia al máximo" }
-Add-VoltButton $tabAdvanced "Desactivar Transparencias" 20 330 { reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v "EnableTransparency" /t REG_DWORD /d 0 /f }
-Add-VoltButton $tabAdvanced "Reducir Escala de Animaciones" 20 380 { Write-Host "Animaciones 0.5x" }
-Add-VoltButton $tabAdvanced "Borrar Temporales de DirectX" 20 430 { Write-Host "Limpiando DX" }
-Add-VoltButton $tabAdvanced "Prioridad Alta en Juegos (Registry)" 20 480 { Write-Host "Prioridad CPU Activa" }
-
-# Columna 2
-Add-VoltButton $tabAdvanced "Ajustar para Mejor Rendimiento" 320 30 { Write-Host "Visuales mínimos" }
-Add-VoltButton $tabAdvanced "Desactivar DVR de Juegos" 320 80 { reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR" /v "AppCaptureEnabled" /t REG_DWORD /d 0 /f }
-Add-VoltButton $tabAdvanced "Optimizar TDR de la GPU" 320 130 { Write-Host "TDR Ajustado" }
-Add-VoltButton $tabAdvanced "Habilitar Hardware Accelerated GPU" 320 180 { reg add "HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" /v "HwSchMode" /t REG_DWORD /d 2 /f }
-Add-VoltButton $tabAdvanced "Limpiar Prefetch de Gráficos" 320 230 { Write-Host "Prefetch Limpio" }
-Add-VoltButton $tabAdvanced "Optimizar Cache de Texturas" 320 280 { Write-Host "Texturas listas" }
-Add-VoltButton $tabAdvanced "Desactivar Sombras de Ventanas" 320 330 { Write-Host "Sombras Off" }
-Add-VoltButton $tabAdvanced "Forzar P-State de GPU (Máximo)" 320 380 { Write-Host "P-State Max" }
-Add-VoltButton $tabAdvanced "Optimizar Buffer de Pantalla" 320 430 { Write-Host "Buffer optimizado" }
-Add-VoltButton $tabAdvanced "Restablecer Config. Gráfica" 320 480 { Write-Host "Reset completo" }
-
-# --- TÍTULO ---
-$title = New-Object System.Windows.Forms.Label
-$title.Text = "VOLTOS ADVANCED OPTIMIZER"
-$title.Font = New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)
-$title.ForeColor = [System.Drawing.Color]::Cyan
-$title.Location = New-Object System.Drawing.Point(120, 30)
-$title.AutoSize = $true
-$form.Controls.Add($title)
+# --- GENERACIÓN DE 40 BOTONES POR TAB ---
+$tabs = @($tab1, $tab2)
+foreach ($tab in $tabs) {
+    $yPos = 20
+    $xPos = 20
+    for ($i=1; $i -le 40; $i++) {
+        $btnText = if ($tab -eq $tab1) { "Innecesario #$i" } else { "Gráficos #$i" }
+        Add-Action $tab $btnText $xPos $yPos 'Write-Host "Acción ejecutada"'
+        $yPos += 45
+        if ($yPos -gt 600) { $yPos = 20; $xPos += 240 }
+    }
+}
 
 $form.ShowDialog()
